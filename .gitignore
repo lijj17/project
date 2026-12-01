@@ -22,3 +22,10 @@ data/graduates-2026.csv
 
 # Local npm install artifacts (project uses pnpm)
 package-lock.json
+
+# Cloudflare Workers / OpenNext build output
+.open-next/
+.open-next_backup_*/
+.dev.vars
+cloudflare-env.d.ts
+.wrangler/

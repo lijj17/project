@@ -1,12 +1,13 @@
 'use server'
 
+import { getServerEnv } from '@/lib/cf-env'
 import { db } from '@/lib/db'
 import { cohorts, signatures, students } from '@/lib/db/schema'
 import { asc, eq, sql } from 'drizzle-orm'
 import { bumpLeafEpoch } from './config'
 
 function getPasscode() {
-  return process.env.ADMIN_PASSCODE || 'admin888'
+  return getServerEnv('ADMIN_PASSCODE') || 'admin888'
 }
 
 export async function verifyPasscode(passcode: string) {

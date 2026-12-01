@@ -59,3 +59,30 @@ npm run import:students -- data/graduates-2026.csv
 npm run build
 npx tsc --noEmit
 ```
+
+## Cloudflare Workers 部署
+
+项目已通过 `@opennextjs/cloudflare` 适配 Workers（启用 `nodejs_compat`），Next.js 保持 16.2.6，适配器锁定 1.19.4。
+
+### 方式一：命令行部署（需要本地已登录 Cloudflare）
+
+```bash
+npx wrangler login          # 或用 CLOUDFLARE_API_TOKEN 环境变量
+npm run deploy              # opennext build + deploy
+npm run preview             # 在本地 Workers 运行时预览
+```
+
+### 方式二：Workers Builds 关联 GitHub（推荐）
+
+1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Workers Builds** → 连接 GitHub，授权并选择 `lijj17/project` 的 `main` 分支。
+2. 构建命令填写 `npx opennextjs-cloudflare build`；Workers Builds 会自动部署生成的 `.open-next/worker.js`。
+3. 在 Worker 的 **Settings → Variables and Secrets** 中配置：
+   - Secret：`DATABASE_URL`、`ADMIN_PASSCODE`；如使用后台背景图上传还需 `BLOB_READ_WRITE_TOKEN`。
+   - 构建变量：`NEXT_PUBLIC_TMAP_KEY`（前端变量在构建时内联，必须放在构建环境而非仅运行时 Secret）。
+4. 之后每次推送到 `main` 都会自动构建部署。
+
+### 数据库说明
+
+当前代码使用 Neon 直连 TCP（Workers 的 `nodejs_compat` 支持出站 TCP），并已兼容从 Cloudflare bindings 读取环境变量。若现场出现连接不稳定，可在 Cloudflare 创建 Hyperdrive 绑定并将 `DATABASE_URL` 设为 Hyperdrive 连接串，无需改代码。
+
+> 注意：`data/graduates-2026.csv` 含个人信息，不随仓库部署；线上名单需通过数据库导入脚本单独写入。

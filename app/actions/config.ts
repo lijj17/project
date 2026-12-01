@@ -1,5 +1,6 @@
 'use server'
 
+import { getServerEnv } from '@/lib/cf-env'
 import { db } from '@/lib/db'
 import { appConfig } from '@/lib/db/schema'
 import { inArray, sql } from 'drizzle-orm'
@@ -32,7 +33,7 @@ const CONFIG_KEYS = [
 ]
 
 function getPasscode() {
-  return process.env.ADMIN_PASSCODE || 'admin888'
+  return getServerEnv('ADMIN_PASSCODE') || 'admin888'
 }
 
 async function assertAuthed(passcode: string) {

@@ -1,12 +1,13 @@
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
+import { getServerEnv } from '@/lib/cf-env'
 import * as schema from './schema'
 
 const globalForDb = globalThis as unknown as { pool?: Pool }
 
 function createPool() {
   const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: getServerEnv('DATABASE_URL'),
     // 让连接保活，降低被 Neon 因空闲而中断的概率
     keepAlive: true,
     // 空闲连接在 Neon 关闭它之前先主动回收，避免取到陈旧连接

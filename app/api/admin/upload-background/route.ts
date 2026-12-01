@@ -1,7 +1,10 @@
+import { getServerEnv } from '@/lib/cf-env'
 import { put } from '@vercel/blob'
 import { type NextRequest, NextResponse } from 'next/server'
 
-const PASSCODE = process.env.ADMIN_PASSCODE || 'admin888'
+function getPasscode() {
+  return getServerEnv('ADMIN_PASSCODE') || 'admin888'
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,7 +12,7 @@ export async function POST(request: NextRequest) {
     const passcode = formData.get('passcode') as string | null
     const file = formData.get('file') as File | null
 
-    if (passcode !== PASSCODE) {
+    if (passcode !== getPasscode()) {
       return NextResponse.json({ error: '口令错误，无权上传' }, { status: 401 })
     }
     if (!file) {
