@@ -10,6 +10,12 @@ if (typeof WebSocket !== 'undefined') {
   neonConfig.webSocketConstructor = WebSocket
 }
 
+// 关键：让 Pool 的普通查询走 HTTP fetch，而不是复用跨请求的 WebSocket 连接。
+// Workers 里共享的 WebSocket 连接会在请求结束后才 resolve，导致
+// "promise resolved from a different request context" 并间歇性抛 Error 1101。
+// 事务（submitSignature）仍会自动使用 WebSocket 会话，不受影响。
+neonConfig.poolQueryViaFetch = true
+
 const globalForDb = globalThis as unknown as { neonPool?: Pool }
 
 function createPool() {
