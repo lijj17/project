@@ -190,6 +190,24 @@
   100% { opacity: 1; transform: scale(1); }
 }
 
+@keyframes leaf-journey {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(0deg); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.45) rotate(var(--rot, 180deg)); }
+}
+
+@keyframes sapling-arrive {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
+  65% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes focus-zoom {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); }
+  28% { opacity: 1; }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(0.35); }
+}
+
 .animate-leaf-grow {
   animation: leaf-grow 2.2s ease-out both;
 }
@@ -200,6 +218,18 @@
 
 .animate-leaf-scatter {
   animation: leaf-scatter 700ms ease-out both;
+}
+
+.animate-leaf-journey {
+  animation: leaf-journey 900ms ease-out both;
+}
+
+.animate-sapling-arrive {
+  animation: sapling-arrive 700ms ease-out both;
+}
+
+.animate-focus-zoom {
+  animation: focus-zoom 900ms ease-in-out both;
 }
 
 .animate-view-in {

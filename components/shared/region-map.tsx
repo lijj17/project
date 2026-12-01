@@ -24,8 +24,9 @@ const COUNTRY_CENTERS: Record<string, [number, number]> = {
   澳大利亚: [134, -25], 韩国: [128, 36], 荷兰: [5, 52], 瑞士: [8, 47],
 }
 
-function saplingSvg(color: string) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="56" viewBox="0 0 44 56"><path d="M22 56 L22 34" stroke="#5a4326" stroke-width="3"/><path d="M22 34 C10 30 8 18 22 6 C36 18 34 30 22 34Z" fill="${color}" stroke="#27500a" stroke-width="1.5"/></svg>`
+function saplingSvg(color: string, signed: number, total: number) {
+  const label = `${signed}/${total}`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" viewBox="0 0 96 64"><path d="M22 64 L22 42" stroke="#5a4326" stroke-width="3"/><path d="M22 42 C10 38 8 26 22 14 C36 26 34 38 22 42Z" fill="${color}" stroke="#27500a" stroke-width="1.5"/><rect x="42" y="8" width="52" height="24" rx="12" fill="#ffffff" stroke="${color}" stroke-width="2"/><text x="68" y="25" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#274e13">${label}</text></svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
@@ -83,12 +84,16 @@ export function RegionMap({
           .map((item, i) => {
             const center = centers[item.name]
             if (!center) return null
-            const styleId = `s${i % 3}`
+            const styleId = `s${i}`
             styles[styleId] = new TMap.MarkerStyle({
-              width: 36,
-              height: 46,
-              anchor: { x: 18, y: 46 },
-              src: saplingSvg(['#6fae4f', '#3f8f5c', '#a5c85b'][i % 3]),
+              width: 96,
+              height: 64,
+              anchor: { x: 22, y: 64 },
+              src: saplingSvg(
+                ['#6fae4f', '#3f8f5c', '#a5c85b'][i % 3],
+                item.signed,
+                item.total,
+              ),
             })
             return {
               id: String(i),
@@ -130,7 +135,7 @@ export function RegionMap({
       <div className="relative h-full w-full">
         <div ref={hostRef} className="h-full w-full" />
         <p className="absolute bottom-3 left-3 z-10 rounded-lg bg-card/90 px-3 py-1 text-xs text-muted-foreground">
-          点击树苗查看分组详情
+          树苗数字为「已签/总数」，点击可查看分组详情
         </p>
       </div>
     )

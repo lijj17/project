@@ -16,6 +16,68 @@ type ApiResponse = {
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
+type PanoramaView = 'china' | 'world' | 'field'
+
+function JourneyOverlay({ regions }: { regions: RegionStat[] }) {
+  const grouped = new Map<string, { signed: number; total: number }>()
+  for (const region of regions) {
+    const name = region.province || region.country || region.fieldCategory
+    if (!name) continue
+    const prev = grouped.get(name) ?? { signed: 0, total: 0 }
+    prev.signed += region.signed
+    prev.total += region.total
+    grouped.set(name, prev)
+  }
+  const targets = [...grouped.entries()].slice(0, 6)
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden bg-background/85 backdrop-blur-sm">
+      {Array.from({ length: 18 }).map((_, i) => (
+        <span
+          key={i}
+          className="absolute left-1/2 top-1/2 h-3 w-2 animate-leaf-journey rounded-full bg-primary/70"
+          style={
+            {
+              animationDelay: `${i * 35}ms`,
+              '--dx': `${Math.cos((i / 18) * Math.PI * 2) * 55}vw`,
+              '--dy': `${Math.sin((i / 18) * Math.PI * 2) * 42}vh`,
+              '--rot': `${180 + i * 12}deg`,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+      {targets.map(([name, stat], i) => (
+        <div
+          key={name}
+          className="absolute flex animate-sapling-arrive flex-col items-center gap-1"
+          style={
+            {
+              left: `${12 + (i % 3) * 30}%`,
+              top: `${24 + Math.floor(i / 3) * 32}%`,
+              animationDelay: `${420 + i * 70}ms`,
+            } as React.CSSProperties
+          }
+        >
+          <svg viewBox="0 0 40 52" className="h-10 w-8">
+            <path d="M20 52 L20 32" stroke="#6b4f2a" strokeWidth="3" />
+            <path
+              d="M20 32 C8 28 7 16 20 4 C33 16 32 28 20 32Z"
+              fill="#5a9c5f"
+              stroke="#2f6b3a"
+            />
+          </svg>
+          <span className="rounded-full border border-primary/30 bg-card px-2 py-0.5 text-xs font-medium text-primary">
+            {name} {stat.signed}/{stat.total}
+          </span>
+        </div>
+      ))}
+      <p className="absolute bottom-10 left-1/2 -translate-x-1/2 font-heading text-lg text-primary">
+        树叶正飞向各地，汇聚成毕业生的足迹……
+      </p>
+    </div>
+  )
+}
+
 export function MainScreen({
   initialConfig,
   initialLeaves,
@@ -36,6 +98,15 @@ export function MainScreen({
   const [config, setConfig] = useState(initialConfig)
   const [dialogLeaf, setDialogLeaf] = useState<DisplayLeaf | null>(null)
   const [dialogLevel, setDialogLevel] = useState<1 | 2>(1)
+  const [leavingTo, setLeavingTo] = useState<PanoramaView | null>(null)
+
+  function leaveForPanorama(view: PanoramaView) {
+    if (leavingTo) return
+    setLeavingTo(view)
+    setTimeout(() => {
+      window.location.href = `/panorama?view=${view}`
+    }, 1000)
+  }
 
   useEffect(() => {
     if (initialLeaves.length) {
@@ -63,15 +134,13 @@ export function MainScreen({
     const maxId = Math.max(...data.leaves.map((l) => l.id))
     if (maxId > sinceRef.current) sinceRef.current = maxId
 
-    const placed = placeLeaves(data.leaves, leaves.length, true)
-    setLeaves((prev) => [...prev, ...placed])
-    const timer = setTimeout(() => {
-      const ids = new Set(placed.map((p) => p.id))
+    setLeaves((prev) => [...prev, ...placeLeaves(data.leaves, prev.length, true)])
+    setTimeout(() => {
+      const ids = new Set(data.leaves.map((leaf) => leaf.id))
       setLeaves((prev) =>
         prev.map((l) => (ids.has(l.id) ? { ...l, growing: false } : l)),
       )
     }, 2300)
-    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
 
@@ -111,24 +180,20 @@ export function MainScreen({
           </div>
         </div>
         <nav className="flex gap-3">
-          <a
-            href="/panorama?view=china"
-            className="rounded-full border border-primary/30 bg-card/80 px-5 py-2 text-sm text-primary backdrop-blur transition-colors hover:bg-primary hover:text-primary-foreground"
-          >
-            中国地图
-          </a>
-          <a
-            href="/panorama?view=world"
-            className="rounded-full border border-primary/30 bg-card/80 px-5 py-2 text-sm text-primary backdrop-blur transition-colors hover:bg-primary hover:text-primary-foreground"
-          >
-            世界地图
-          </a>
-          <a
-            href="/panorama?view=field"
-            className="rounded-full border border-primary/30 bg-card/80 px-5 py-2 text-sm text-primary backdrop-blur transition-colors hover:bg-primary hover:text-primary-foreground"
-          >
-            领域分布
-          </a>
+          {([
+            ['china', '中国地图'],
+            ['world', '世界地图'],
+            ['field', '领域分布'],
+          ] as const).map(([view, label]) => (
+            <button
+              key={view}
+              type="button"
+              onClick={() => leaveForPanorama(view)}
+              className="rounded-full border border-primary/30 bg-card/80 px-5 py-2 text-sm text-primary backdrop-blur transition-colors hover:bg-primary hover:text-primary-foreground"
+            >
+              {label}
+            </button>
+          ))}
         </nav>
       </header>
 
@@ -194,6 +259,8 @@ export function MainScreen({
           ))}
         </div>
       </div>
+
+      {leavingTo && <JourneyOverlay regions={initialRegions} />}
 
       <StudentDialog
         leaf={dialogLeaf}

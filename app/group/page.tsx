@@ -1,3 +1,4 @@
+import { getTreeConfig } from '@/app/actions/config'
 import { getLeavesByRegion, getRegionalStats } from '@/app/actions/signing'
 import { GroupScreen } from '@/components/group/group-screen'
 
@@ -14,9 +15,10 @@ export default async function Page({
     ? params.type
     : 'province') as 'province' | 'country' | 'field'
   const name = params.name ?? ''
-  const [leaves, regions] = await Promise.all([
+  const [leaves, regions, config] = await Promise.all([
     name ? getLeavesByRegion(name, type) : Promise.resolve([]),
     getRegionalStats(),
+    getTreeConfig(),
   ])
   const key = type === 'province' ? 'province' : type === 'country' ? 'country' : 'fieldCategory'
   const row = regions.find((r) => (r[key as keyof typeof r] as string | null) === name)
@@ -28,6 +30,7 @@ export default async function Page({
       leaves={leaves}
       total={row?.total ?? leaves.length}
       signed={row?.signed ?? leaves.length}
+      leafEpoch={config.leafEpoch}
     />
   )
 }

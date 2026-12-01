@@ -1,27 +1,134 @@
 'use client'
 
+import type { TreeConfig } from '@/app/actions/config'
 import { Leaf } from '@/components/shared/leaf'
 import { StudentDialog } from '@/components/shared/student-dialogs'
 import { placeLeaves } from '@/lib/leaf-layout'
-import type { DisplayLeaf } from '@/lib/types'
+import type { DisplayLeaf, PlacedLeaf } from '@/lib/types'
 import Link from 'next/link'
-import { useState } from 'react'
+import useSWR from 'swr'
+import { useEffect, useRef, useState } from 'react'
+
+type ApiResponse = {
+  config: TreeConfig | null
+  group: {
+    leaves: DisplayLeaf[]
+    total: number
+    signed: number
+  } | null
+}
+
+const fetcher = (url: string) => fetch(url).then((r) => r.json())
+
+function RosterList({
+  leaves,
+  title,
+  onSelect,
+  emptyText,
+}: {
+  leaves: DisplayLeaf[]
+  title: string
+  onSelect: (leaf: DisplayLeaf) => void
+  emptyText?: string
+}) {
+  return (
+    <aside className="flex w-1/4 flex-col overflow-hidden border-border bg-card/70 p-5 backdrop-blur">
+      <p className="mb-4 font-heading text-base font-bold text-foreground">{title}</p>
+      <div className="h-[calc(100%-2.5rem)] space-y-2 overflow-auto pr-2">
+        {leaves.map((leaf) => (
+          <button
+            key={leaf.id}
+            type="button"
+            onClick={() => onSelect(leaf)}
+            className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-background/70 p-3 text-left hover:border-primary"
+          >
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-foreground">
+                {leaf.name}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {leaf.college ?? ''}
+              </span>
+            </span>
+            <span className="h-8 w-12 shrink-0 overflow-hidden rounded bg-secondary">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={leaf.signatureImage}
+                alt=""
+                className="h-full w-full object-contain"
+              />
+            </span>
+          </button>
+        ))}
+        {leaves.length === 0 && emptyText && (
+          <p className="text-sm text-muted-foreground">{emptyText}</p>
+        )}
+      </div>
+    </aside>
+  )
+}
 
 export function GroupScreen({
   name,
   type,
-  leaves,
-  total,
-  signed,
+  leaves: initialLeaves,
+  total: initialTotal,
+  signed: initialSigned,
+  leafEpoch,
 }: {
   name: string
   type: string
   leaves: DisplayLeaf[]
   total: number
   signed: number
+  leafEpoch: number
 }) {
+  const [leaves, setLeaves] = useState<PlacedLeaf[]>(() =>
+    placeLeaves(initialLeaves, 0, false),
+  )
+  const [total, setTotal] = useState(initialTotal)
+  const [signed, setSigned] = useState(initialSigned)
   const [selected, setSelected] = useState<DisplayLeaf | null>(null)
-  const placed = placeLeaves(leaves, 0, false)
+  const epochRef = useRef(leafEpoch)
+  const maxIdRef = useRef(
+    initialLeaves.length ? Math.max(...initialLeaves.map((l) => l.id)) : 0,
+  )
+
+  const { data } = useSWR<ApiResponse>(
+    () =>
+      `/api/leaves?type=${type}&name=${encodeURIComponent(name)}&since=${maxIdRef.current}`,
+    fetcher,
+    { refreshInterval: 1500 },
+  )
+
+  useEffect(() => {
+    if (!data?.group || !data.config) return
+    setTotal(data.group.total)
+    setSigned(data.group.signed)
+    if (data.config.leafEpoch !== epochRef.current) {
+      epochRef.current = data.config.leafEpoch
+      maxIdRef.current = 0
+      setLeaves([])
+      setSelected(null)
+    }
+    const incoming = data.group.leaves
+    if (!incoming.length) return
+
+    const fresh = incoming.filter((leaf) => leaf.id > maxIdRef.current)
+    if (!fresh.length) return
+    maxIdRef.current = Math.max(...fresh.map((leaf) => leaf.id))
+
+    setLeaves((prev) => [...prev, ...placeLeaves(fresh, prev.length, true)])
+    setTimeout(() => {
+      const ids = new Set(fresh.map((leaf) => leaf.id))
+      setLeaves((prev) =>
+        prev.map((leaf) => (ids.has(leaf.id) ? { ...leaf, growing: false } : leaf)),
+      )
+    }, 2300)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
+
+  const midpoint = Math.ceil(leaves.length / 2)
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-background">
@@ -49,15 +156,22 @@ export function GroupScreen({
       </header>
 
       <div className="absolute inset-0 flex items-stretch pt-28">
-        <section className="relative flex w-3/5 items-end justify-center p-6">
-          <div className="relative aspect-square h-full max-h-[80vh]">
+        <RosterList
+          leaves={leaves.slice(0, midpoint)}
+          title="毕业生名单（一）"
+          onSelect={setSelected}
+          emptyText={leaves.length === 0 ? '该分组暂无签名记录' : undefined}
+        />
+
+        <section className="relative flex w-1/2 items-end justify-center p-4">
+          <div className="relative aspect-square h-full max-h-[72vh] animate-view-in">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/graduation-tree.png"
               alt="分组小树"
               className="absolute inset-0 h-full w-full object-contain opacity-90"
             />
-            {placed.map((leaf) => (
+            {leaves.map((leaf) => (
               <Leaf
                 key={leaf.id}
                 leaf={leaf}
@@ -68,41 +182,11 @@ export function GroupScreen({
           </div>
         </section>
 
-        <aside className="w-2/5 overflow-hidden border-l border-border bg-card/70 p-6 backdrop-blur">
-          <p className="mb-4 font-heading text-lg font-bold text-foreground">
-            毕业生名单
-          </p>
-          <div className="h-[calc(100%-3rem)] space-y-2 overflow-auto pr-2">
-            {leaves.map((leaf) => (
-              <button
-                key={leaf.id}
-                type="button"
-                onClick={() => setSelected(leaf)}
-                className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-background/70 p-3 text-left hover:border-primary"
-              >
-                <span>
-                  <span className="block text-sm font-medium text-foreground">
-                    {leaf.name}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {leaf.college ?? ''}
-                  </span>
-                </span>
-                <span className="h-8 w-12 shrink-0 overflow-hidden rounded bg-secondary">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={leaf.signatureImage}
-                    alt=""
-                    className="h-full w-full object-contain"
-                  />
-                </span>
-              </button>
-            ))}
-            {leaves.length === 0 && (
-              <p className="text-sm text-muted-foreground">该分组暂无签名记录</p>
-            )}
-          </div>
-        </aside>
+        <RosterList
+          leaves={leaves.slice(midpoint)}
+          title="毕业生名单（二）"
+          onSelect={setSelected}
+        />
       </div>
 
       <StudentDialog

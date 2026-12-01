@@ -33,6 +33,25 @@ function TransitionLeaves() {
   )
 }
 
+function FocusOverlay({ label }: { label: string }) {
+  return (
+    <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden bg-background/85 backdrop-blur-sm">
+      <div
+        className="absolute left-1/2 top-1/2 animate-focus-zoom rounded-full border-4 border-primary/60"
+        style={{ width: '42vmin', height: '42vmin' }}
+      />
+      <div
+        className="absolute left-1/2 top-1/2 animate-focus-zoom rounded-full border-2 border-primary/40"
+        style={{ width: '68vmin', height: '68vmin', animationDelay: '120ms' }}
+      />
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary/40 bg-card/95 px-6 py-3 text-center shadow-lg">
+        <p className="font-heading text-2xl font-bold text-primary">{label}</p>
+        <p className="mt-1 text-xs text-muted-foreground">正在聚焦该地区的成长之树</p>
+      </div>
+    </div>
+  )
+}
+
 export function PanoramaScreen({
   initialView,
   regions,
@@ -42,6 +61,7 @@ export function PanoramaScreen({
 }) {
   const [view, setView] = useState<View>(initialView)
   const [transitioning, setTransitioning] = useState(false)
+  const [focusLabel, setFocusLabel] = useState<string | null>(null)
 
   function switchView(next: View) {
     if (next === view) return
@@ -53,10 +73,19 @@ export function PanoramaScreen({
   }
 
   function enterGroup(name: string) {
-    setTransitioning(true)
+    setFocusLabel(name)
     setTimeout(() => {
       window.location.href = `/group?type=${view === 'field' ? 'field' : view === 'china' ? 'province' : 'country'}&name=${encodeURIComponent(name)}`
-    }, 700)
+    }, 1000)
+  }
+
+  function returnToMain(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault()
+    if (focusLabel) return
+    setFocusLabel('上海')
+    setTimeout(() => {
+      window.location.href = '/main'
+    }, 1000)
   }
 
   return (
@@ -65,6 +94,7 @@ export function PanoramaScreen({
         <div>
           <Link
             href="/main"
+            onClick={returnToMain}
             className="text-sm text-muted-foreground hover:text-primary"
           >
             ← 返回主展示
@@ -99,6 +129,7 @@ export function PanoramaScreen({
       </div>
 
       {transitioning && <TransitionLeaves />}
+      {focusLabel && <FocusOverlay label={focusLabel} />}
     </main>
   )
 }
