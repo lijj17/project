@@ -1,33 +1,27 @@
-import { drizzle } from 'drizzle-orm/node-postgres'
-import { Pool } from 'pg'
+import { drizzle } from 'drizzle-orm/neon-serverless'
+import { Pool, neonConfig } from '@neondatabase/serverless'
 import { getServerEnv } from '@/lib/cf-env'
 import * as schema from './schema'
 
-const globalForDb = globalThis as unknown as { pool?: Pool }
-
-function createPool() {
-  const pool = new Pool({
-    connectionString: getServerEnv('DATABASE_URL'),
-    // 让连接保活，降低被 Neon 因空闲而中断的概率
-    keepAlive: true,
-    // 空闲连接在 Neon 关闭它之前先主动回收，避免取到陈旧连接
-    idleTimeoutMillis: 10_000,
-    // 建立连接的超时时间
-    connectionTimeoutMillis: 10_000,
-    max: 10,
-  })
-
-  // 关键：监听池级错误。空闲连接被服务端关闭时 node-postgres 会发出 error 事件，
-  // 没有监听器的话该错误会被直接抛出，可能拖垮进程或冒泡为未捕获错误。
-  pool.on('error', (err) => {
-    console.error('[v0] pg pool error (idle client):', err.message)
-  })
-
-  return pool
+// Neon 的无服务器驱动用 HTTP / WebSocket，而非原生 TCP，
+// 这是 Cloudflare Workers 官方推荐的连法，无需 node-postgres 的 pg-cloudflare 层。
+// 在 Workers 中必须显式提供 WebSocket 构造函数；本地 Node 22+ 也有全局 WebSocket。
+if (typeof WebSocket !== 'undefined') {
+  neonConfig.webSocketConstructor = WebSocket
 }
 
-export const pool = globalForDb.pool ?? createPool()
+const globalForDb = globalThis as unknown as { neonPool?: Pool }
 
-if (process.env.NODE_ENV !== 'production') globalForDb.pool = pool
+function createPool() {
+  return new Pool({
+    connectionString: getServerEnv('DATABASE_URL'),
+    max: 10,
+    idleTimeoutMillis: 10_000,
+  })
+}
+
+export const pool = globalForDb.neonPool ?? createPool()
+
+if (process.env.NODE_ENV !== 'production') globalForDb.neonPool = pool
 
 export const db = drizzle(pool, { schema })
