@@ -12,5 +12,13 @@ __v0_jsx-dev-runtime.ts
 # Common ignores
 node_modules
 .next/
+.next_backup_*/
+*.tsbuildinfo
 .DS_Store
 .vercel
+
+# Local data import (contains personal information)
+data/graduates-2026.csv
+
+# Local npm install artifacts (project uses pnpm)
+package-lock.json

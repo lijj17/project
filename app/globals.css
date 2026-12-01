@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-heading: var(--font-heading), 'Noto Serif SC', serif;
-  --font-sans: var(--font-sans), 'Noto Sans SC', sans-serif;
+  --font-heading: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-mono: ui-monospace, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -166,4 +166,51 @@
   html {
     @apply font-sans;
   }
+}
+
+@keyframes leaf-grow {
+  0% { opacity: 0; transform: scale(0.1) translateY(12px); filter: brightness(2.4); }
+  55% { opacity: 1; transform: scale(1.12) translateY(-3px); filter: brightness(1.5); }
+  100% { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1); }
+}
+
+@keyframes flash {
+  0% { opacity: 0; transform: scale(0.2); }
+  40% { opacity: 0.9; transform: scale(1.4); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+@keyframes leaf-scatter {
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.4) rotate(120deg); }
+}
+
+@keyframes view-in {
+  0% { opacity: 0; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.animate-leaf-grow {
+  animation: leaf-grow 2.2s ease-out both;
+}
+
+.animate-flash {
+  animation: flash 900ms ease-out both;
+}
+
+.animate-leaf-scatter {
+  animation: leaf-scatter 700ms ease-out both;
+}
+
+.animate-view-in {
+  animation: view-in 700ms ease-out both;
+}
+
+@keyframes canopy-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(0.35deg); }
+}
+
+.animate-canopy-sway {
+  animation: canopy-sway 3.2s ease-in-out 1;
 }

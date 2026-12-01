@@ -1,6 +1,8 @@
 import { AdminPanel } from '@/components/admin/admin-panel'
 import { getTreeConfig } from '@/app/actions/config'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: '管理后台 · 毕业签名树',
 }

@@ -158,7 +158,7 @@ export function SigningApp() {
 
           <div className="mt-1 flex items-center justify-center gap-5">
             <a
-              href="/screen"
+              href="/main"
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-muted-foreground/70 underline-offset-4 transition-colors hover:text-primary hover:underline"

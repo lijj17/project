@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db'
 import { signatures, students } from '@/lib/db/schema'
-import { desc, eq, ilike, or, sql } from 'drizzle-orm'
+import { asc, desc, eq, gt, ilike, or, sql } from 'drizzle-orm'
 
 export type SearchResult = {
   id: number
@@ -14,12 +14,11 @@ export type SearchResult = {
   signedCount: number
 }
 
-// 根据学号后四位（或姓名）搜索学生
 export async function searchStudents(query: string): Promise<SearchResult[]> {
   const q = query.trim()
   if (!q) return []
 
-  const rows = await db
+  return db
     .select({
       id: students.id,
       name: students.name,
@@ -38,15 +37,12 @@ export async function searchStudents(query: string): Promise<SearchResult[]> {
     )
     .orderBy(students.studentNo)
     .limit(20)
-
-  return rows
 }
 
 export type SubmitResult =
   | { ok: true; signatureId: number; signedCount: number }
   | { ok: false; error: string }
 
-// 提交一条签名：写入签名记录 + 累加已签次数
 export async function submitSignature(input: {
   studentId: number
   signatureImage: string
@@ -58,42 +54,122 @@ export async function submitSignature(input: {
     return { ok: false, error: '签名内容为空，请重新签名' }
   }
 
-  const [student] = await db
-    .select()
-    .from(students)
-    .where(eq(students.id, studentId))
-    .limit(1)
+  try {
+    return await db.transaction(async (tx) => {
+      const [student] = await tx
+        .select()
+        .from(students)
+        .where(eq(students.id, studentId))
+        .limit(1)
+      if (!student) return { ok: false as const, error: '未找到该学生' }
 
-  if (!student) {
-    return { ok: false, error: '未找到该学生' }
-  }
+      const [updated] = await tx
+        .update(students)
+        .set({ signedCount: sql`${students.signedCount} + 1` })
+        .where(eq(students.id, studentId))
+        .returning({ signedCount: students.signedCount })
 
-  const [updated] = await db
-    .update(students)
-    .set({ signedCount: sql`${students.signedCount} + 1` })
-    .where(eq(students.id, studentId))
-    .returning({ signedCount: students.signedCount })
+      const [row] = await tx
+        .insert(signatures)
+        .values({
+          studentId: student.id,
+          name: student.name,
+          college: student.college,
+          studentNo: student.studentNo,
+          signatureImage,
+          deviceLabel: deviceLabel ?? null,
+        })
+        .returning({ id: signatures.id })
 
-  const [row] = await db
-    .insert(signatures)
-    .values({
-      studentId: student.id,
-      name: student.name,
-      college: student.college,
-      studentNo: student.studentNo,
-      signatureImage,
-      deviceLabel: deviceLabel ?? null,
+      return {
+        ok: true as const,
+        signatureId: row.id,
+        signedCount: updated.signedCount,
+      }
     })
-    .returning({ id: signatures.id })
-
-  return {
-    ok: true,
-    signatureId: row.id,
-    signedCount: updated.signedCount,
+  } catch (err) {
+    console.error('[v0] submitSignature failed:', err)
+    return { ok: false, error: '提交失败，请稍后重试' }
   }
 }
 
-// 大屏统计：已签人数 / 总人数 / 签名总次数
+export type DisplayLeaf = {
+  id: number
+  name: string
+  college: string | null
+  gender: string | null
+  studyPeriod: string | null
+  cohort: string | null
+  fieldCategory: string | null
+  keyField: string | null
+  advisor: string | null
+  jointUnit: string | null
+  employer: string | null
+  employerLocation: string | null
+  province: string | null
+  country: string | null
+  signatureImage: string
+  createdAt: Date | null
+}
+
+const leafColumns = {
+  id: signatures.id,
+  name: signatures.name,
+  college: signatures.college,
+  gender: students.gender,
+  studyPeriod: students.studyPeriod,
+  cohort: students.cohort,
+  fieldCategory: students.fieldCategory,
+  keyField: students.keyField,
+  advisor: students.advisor,
+  jointUnit: students.jointUnit,
+  employer: students.employer,
+  employerLocation: students.employerLocation,
+  province: students.province,
+  country: students.country,
+  signatureImage: signatures.signatureImage,
+  createdAt: signatures.createdAt,
+}
+
+export async function getLeavesSince(since = 0, limit = 1000) {
+  return db
+    .select(leafColumns)
+    .from(signatures)
+    .leftJoin(students, eq(signatures.studentId, students.id))
+    .where(gt(signatures.id, since))
+    .orderBy(asc(signatures.id))
+    .limit(limit)
+}
+
+export async function getLeavesByRegion(region: string, type: 'province' | 'country' | 'field') {
+  const column =
+    type === 'province'
+      ? students.province
+      : type === 'country'
+        ? students.country
+        : students.fieldCategory
+  return db
+    .select(leafColumns)
+    .from(signatures)
+    .leftJoin(students, eq(signatures.studentId, students.id))
+    .where(eq(column, region))
+    .orderBy(asc(signatures.id))
+}
+
+export async function getRegionalStats() {
+  const rows = await db
+    .select({
+      province: students.province,
+      country: students.country,
+      fieldCategory: students.fieldCategory,
+      total: sql<number>`count(*)::int`,
+      signed: sql<number>`count(*) filter (where ${students.signedCount} > 0)::int`,
+    })
+    .from(students)
+    .groupBy(students.province, students.country, students.fieldCategory)
+  return rows
+}
+
 export async function getStats() {
   const [totals] = await db
     .select({
@@ -113,7 +189,6 @@ export async function getStats() {
   }
 }
 
-// 最近签名（用于大屏初始化）
 export async function getRecentSignatures(limit = 200) {
   return db
     .select({

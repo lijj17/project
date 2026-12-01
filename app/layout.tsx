@@ -1,18 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Noto_Sans_SC, Noto_Serif_SC } from 'next/font/google'
 import './globals.css'
-
-const notoSans = Noto_Sans_SC({
-  variable: '--font-sans',
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-})
-const notoSerif = Noto_Serif_SC({
-  variable: '--font-heading',
-  subsets: ['latin'],
-  weight: ['500', '700', '900'],
-})
 
 export const metadata: Metadata = {
   title: '毕业签名树 · 现场互动',
@@ -53,7 +41,7 @@ export default function RootLayout({
   return (
     <html
       lang="zh-CN"
-      className={`light ${notoSans.variable} ${notoSerif.variable} bg-background`}
+      className="light bg-background"
     >
       <body className="font-sans antialiased">
         {children}

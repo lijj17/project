@@ -36,6 +36,19 @@ const EMPTY: StudentInput = {
   studentNo: '',
   gender: '',
   studyPeriod: '',
+  cohort: '',
+  studentCategory: '',
+  degreeType: '',
+  fieldCategory: '',
+  keyField: '',
+  advisor: '',
+  jointUnit: '',
+  employer: '',
+  employerLocation: '',
+  province: '',
+  country: '',
+  attendance: '',
+  expectedGraduation: '',
 }
 
 export function StudentManager({ passcode }: { passcode: string }) {
@@ -69,11 +82,15 @@ export function StudentManager({ passcode }: { passcode: string }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return students
-    return students.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.studentNo.toLowerCase().includes(q) ||
-        s.college.toLowerCase().includes(q),
+    return students.filter((s) =>
+      [
+        s.name,
+        s.studentNo,
+        s.college,
+        s.fieldCategory,
+        s.employer,
+        s.province,
+      ].some((v) => (v ?? '').toLowerCase().includes(q)),
     )
   }, [students, query])
 
@@ -92,6 +109,19 @@ export function StudentManager({ passcode }: { passcode: string }) {
       studentNo: s.studentNo,
       gender: s.gender ?? '',
       studyPeriod: s.studyPeriod ?? '',
+      cohort: s.cohort ?? '',
+      studentCategory: s.studentCategory ?? '',
+      degreeType: s.degreeType ?? '',
+      fieldCategory: s.fieldCategory ?? '',
+      keyField: s.keyField ?? '',
+      advisor: s.advisor ?? '',
+      jointUnit: s.jointUnit ?? '',
+      employer: s.employer ?? '',
+      employerLocation: s.employerLocation ?? '',
+      province: s.province ?? '',
+      country: s.country ?? '',
+      attendance: s.attendance ?? '',
+      expectedGraduation: s.expectedGraduation ?? '',
     })
     setFormError('')
     setOpen(true)
@@ -269,6 +299,94 @@ export function StudentManager({ passcode }: { passcode: string }) {
                     setForm({ ...form, studyPeriod: e.target.value })
                   }
                   placeholder="2023.09-2026.06"
+                />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="届别">
+                <Input
+                  value={form.cohort ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, cohort: e.target.value })
+                  }
+                  placeholder="2023级"
+                />
+              </Field>
+              <Field label="学生类别">
+                <Input
+                  value={form.studentCategory ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, studentCategory: e.target.value })
+                  }
+                  placeholder="全日制专业学位硕士"
+                />
+              </Field>
+              <Field label="领域">
+                <Input
+                  value={form.fieldCategory ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, fieldCategory: e.target.value })
+                  }
+                  placeholder="船舶与海洋工程"
+                />
+              </Field>
+              <Field label="关键领域">
+                <Input
+                  value={form.keyField ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, keyField: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="导师">
+                <Input
+                  value={form.advisor ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, advisor: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="联培单位">
+                <Input
+                  value={form.jointUnit ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, jointUnit: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="就业单位">
+                <Input
+                  value={form.employer ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, employer: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="就业单位所在地">
+                <Input
+                  value={form.employerLocation ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, employerLocation: e.target.value })
+                  }
+                  placeholder="上海市"
+                />
+              </Field>
+              <Field label="省份">
+                <Input
+                  value={form.province ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, province: e.target.value })
+                  }
+                  placeholder="上海"
+                />
+              </Field>
+              <Field label="国家">
+                <Input
+                  value={form.country ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, country: e.target.value })
+                  }
+                  placeholder="中国"
                 />
               </Field>
             </div>

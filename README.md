@@ -1,33 +1,51 @@
-# project
+# 卓越工程师成长之树
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [v0](https://v0.app).
+毕业典礼现场签名互动系统。一期完成平板签名 + 大屏树叶飞入 + 后台管理；二期扩展为长期运行的主展示页面、全景分布页面与分组页面。
 
-## Built with v0
+## 页面
 
-This repository is linked to a [v0](https://v0.app) project. You can continue developing by visiting the link below -- start new chats to make changes, and v0 will push commits directly to this repo. Every merge to `main` will automatically deploy.
+| 路径 | 用途 |
+|---|---|
+| `/` | 平板端：搜索学号后四位/姓名，触屏手写签名 |
+| `/main` | 主展示：詹仁左教授题字、成长之树、树叶名牌、统计/名单/领域开关、全景入口 |
+| `/panorama` | 全景：中国地图、世界地图、领域分布森林 |
+| `/group` | 分组：按省份/国家/领域查看小树与毕业生名单 |
+| `/admin` | 后台：口令登录、树名/背景/展示开关、学生档案与届别维护 |
 
-[Continue working on v0 →](https://v0.app/chat/projects/prj_8iMK5vIIoMoaOpiam6b4UuKqVW6P)
+`/screen` 保留为兼容入口，自动跳转到 `/main`。
 
-## Getting Started
+## 二期新增能力
 
-First, run the development server:
+- 名牌三级展示：树叶姓名 → 一级弹窗（姓名/学院/就读时间）→ 二级弹窗（导师/关键领域/联培单位/就业单位/所在地等）。
+- 树叶“生长”动画：签名先化为一道闪光，再逐渐长出叶片与名字，而不是贴到树冠上。
+- 页面过渡：树叶四散汇聚、缩放聚焦、树冠摇曳静止。
+- 地图合规：默认使用腾讯位置服务；未配置 Key 时自动降级为无边界的示意图，不引入不合规底图。
+- 后台可控制统计、名单、领域统计的显示/隐藏；清空签名会通过 `leaf_epoch` 通知所有大屏同步清空。
+- 数据导入：`data/graduates-2026.csv`（122 名毕业生）可由脚本导入。
+
+## 本地运行
 
 ```bash
+cp .env.example .env.local
+# 填写 DATABASE_URL / ADMIN_PASSCODE；地图需要时填写 NEXT_PUBLIC_TMAP_KEY
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+数据库需先执行 `db/002_phase2.sql`，再导入名单：
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run import:students -- data/graduates-2026.csv
+```
 
-## Learn More
+## 腾讯地图 Key
 
-To learn more, take a look at the following resources:
+全景页面的中国/世界地图使用腾讯位置服务。申请地址：<https://lbs.qq.com/dev/console/key/manage>。
+取得 Key 后写入 `NEXT_PUBLIC_TMAP_KEY`，并在开放平台配置 Referer 白名单；不要在前端硬编码 Key。未配置时页面仍可正常使用示意图模式。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
+## 校验
+
+```bash
+npm run build
+npx tsc --noEmit
+```

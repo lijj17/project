@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import {
+  updateDisplayOptions,
   updateTreeBackground,
   updateTreeName,
   type TreeConfig,
@@ -38,6 +39,11 @@ export function TreeSettings({
   const [clearing, setClearing] = useState(false)
   const [clearMsg, setClearMsg] = useState('')
   const [clearOpen, setClearOpen] = useState(false)
+  const [showStats, setShowStats] = useState(initialConfig.showStats)
+  const [showRoster, setShowRoster] = useState(initialConfig.showRoster)
+  const [showFields, setShowFields] = useState(initialConfig.showFields)
+  const [displayMsg, setDisplayMsg] = useState('')
+  const [savingDisplay, setSavingDisplay] = useState(false)
 
   async function handleClearAll() {
     setClearing(true)
@@ -53,7 +59,7 @@ export function TreeSettings({
   async function saveName() {
     setSavingName(true)
     setNameMsg('')
-    const res = await updateTreeName(treeName)
+    const res = await updateTreeName(passcode, treeName)
     setSavingName(false)
     setNameMsg(res.ok ? '已保存' : res.error || '保存失败')
   }
@@ -71,7 +77,7 @@ export function TreeSettings({
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || '上传失败')
-      await updateTreeBackground(json.url)
+      await updateTreeBackground(passcode, json.url)
       setBackground(json.url)
       setBgMsg('背景图已更新')
     } catch (err) {
@@ -84,10 +90,22 @@ export function TreeSettings({
   async function resetToDefault() {
     setUploading(true)
     setBgMsg('')
-    await updateTreeBackground('')
+    await updateTreeBackground(passcode, '')
     setBackground('')
     setUploading(false)
     setBgMsg('已恢复默认背景图')
+  }
+
+  async function saveDisplay() {
+    setSavingDisplay(true)
+    setDisplayMsg('')
+    const res = await updateDisplayOptions(passcode, {
+      showStats,
+      showRoster,
+      showFields,
+    })
+    setSavingDisplay(false)
+    setDisplayMsg(res.ok ? '已保存，大屏将在下次轮询后生效' : '保存失败')
   }
 
   return (
@@ -115,6 +133,52 @@ export function TreeSettings({
           </div>
           {nameMsg && (
             <p className="text-sm text-muted-foreground">{nameMsg}</p>
+          )}
+        </div>
+      </Card>
+
+      {/* 展示内容开关 */}
+      <Card className="p-6">
+        <h2 className="font-heading text-lg font-bold text-foreground">
+          主展示页面信息开关
+        </h2>
+        <p className="mb-4 mt-1 text-sm text-muted-foreground">
+          控制钱学森图书馆大屏上三类辅助信息是否显示
+        </p>
+        <div className="flex flex-col gap-3">
+          <label className="flex items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={showStats}
+              onChange={(e) => setShowStats(e.target.checked)}
+            />
+            已签名 / 未签名人数统计
+          </label>
+          <label className="flex items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={showRoster}
+              onChange={(e) => setShowRoster(e.target.checked)}
+            />
+            毕业生名单列表
+          </label>
+          <label className="flex items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={showFields}
+              onChange={(e) => setShowFields(e.target.checked)}
+            />
+            各领域人数统计
+          </label>
+          <Button
+            onClick={saveDisplay}
+            disabled={savingDisplay}
+            className="w-fit"
+          >
+            {savingDisplay ? '保存中…' : '保存展示设置'}
+          </Button>
+          {displayMsg && (
+            <p className="text-sm text-muted-foreground">{displayMsg}</p>
           )}
         </div>
       </Card>
