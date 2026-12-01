@@ -2,6 +2,8 @@
 
 毕业典礼现场签名互动系统。一期完成平板签名 + 大屏树叶飞入 + 后台管理；二期扩展为长期运行的主展示页面、全景分布页面与分组页面。
 
+> 线上地址（Cloudflare Workers）：`https://project.1823361219.workers.dev`。数据库使用 Neon 无服务器驱动（`@neondatabase/serverless`），通过 WebSocket 连接，兼容 Workers 运行时。
+
 ## 页面
 
 | 路径 | 用途 |
