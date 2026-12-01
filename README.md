@@ -32,11 +32,21 @@ npm install
 npm run dev
 ```
 
-数据库需先执行 `db/002_phase2.sql`，再导入名单：
+数据库需按顺序执行建表与二期迁移（空库必须先执行 001）：
+
+```bash
+# 用支持 DATABASE_URL 的方式依次执行（例如 node --env-file=.env.local）
+db/001_init.sql       # 一期基线建表：students / signatures / app_config
+db/002_phase2.sql     # 二期字段、cohorts 表与展示开关默认值
+```
+
+再导入名单：
 
 ```bash
 npm run import:students -- data/graduates-2026.csv
 ```
+
+> `data/graduates-2026.csv` 含手机号、邮箱等个人信息，已加入 `.gitignore`，请勿提交到公开仓库。生产导入请自行放置该 CSV 后执行脚本。
 
 ## 腾讯地图 Key
 
