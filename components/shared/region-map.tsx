@@ -1,5 +1,6 @@
 'use client'
 
+import { normalizeFieldCategory } from '@/lib/types'
 import type { RegionStat } from '@/lib/types'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -24,10 +25,56 @@ const COUNTRY_CENTERS: Record<string, [number, number]> = {
   澳大利亚: [134, -25], 韩国: [128, 36], 荷兰: [5, 52], 瑞士: [8, 47],
 }
 
-function saplingSvg(color: string, signed: number, total: number) {
-  const label = `${signed}/${total}`
+function saplingSvg(color: string, total: number) {
+  const label = `${total}人`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" viewBox="0 0 96 64"><path d="M22 64 L22 42" stroke="#5a4326" stroke-width="3"/><path d="M22 42 C10 38 8 26 22 14 C36 26 34 38 22 42Z" fill="${color}" stroke="#27500a" stroke-width="1.5"/><rect x="42" y="8" width="52" height="24" rx="12" fill="#ffffff" stroke="${color}" stroke-width="2"/><text x="68" y="25" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#274e13">${label}</text></svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+const CANOPY_COLORS = [
+  ['#4f8f57', '#6aa563', '#3d7a4b'],
+  ['#3f8f5c', '#63ad6c', '#2f7546'],
+  ['#5a9c5f', '#7bb56f', '#3d7a4b'],
+]
+const MAX_PEOPLE_PER_TREE = 8
+
+function hashString(value: string) {
+  let hash = 2166136261
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+function splitTreeCounts(total: number) {
+  const trees = Math.min(6, Math.max(1, Math.ceil(total / MAX_PEOPLE_PER_TREE)))
+  const base = Math.floor(total / trees)
+  const remainder = total % trees
+  return Array.from({ length: trees }, (_, i) => base + (i < remainder ? 1 : 0))
+}
+
+function ForestTree({ count, seed }: { count: number; seed: number }) {
+  const height = 56 + count * 7
+  const [dark, light, mid] = CANOPY_COLORS[seed % CANOPY_COLORS.length]
+  return (
+    <svg
+      viewBox="0 0 100 140"
+      style={{ height, width: height * 0.72 }}
+      aria-hidden="true"
+    >
+      <path
+        d="M50 140 L50 84"
+        stroke="#6b4f2a"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <circle cx="50" cy="56" r="38" fill={dark} />
+      <circle cx="27" cy="68" r="25" fill={light} />
+      <circle cx="73" cy="68" r="25" fill={mid} />
+      <circle cx="50" cy="37" r="22" fill={light} opacity="0.85" />
+    </svg>
+  )
 }
 
 export function RegionMap({
@@ -52,7 +99,7 @@ export function RegionMap({
           ? r.province
           : mode === 'world'
             ? r.country
-            : r.fieldCategory
+            : normalizeFieldCategory(r.fieldCategory)
       if (!name) continue
       const prev = map.get(name) ?? { ...r, total: 0, signed: 0 }
       prev.total += r.total
@@ -91,14 +138,13 @@ export function RegionMap({
               anchor: { x: 22, y: 64 },
               src: saplingSvg(
                 ['#6fae4f', '#3f8f5c', '#a5c85b'][i % 3],
-                item.signed,
                 item.total,
               ),
             })
             return {
               id: String(i),
               styleId,
-              position: new TMap.LatLng(center[0], center[1]),
+              position: new TMap.LatLng(center[1], center[0]),
               properties: { name: item.name },
             }
           })
@@ -135,42 +181,82 @@ export function RegionMap({
       <div className="relative h-full w-full">
         <div ref={hostRef} className="h-full w-full" />
         <p className="absolute bottom-3 left-3 z-10 rounded-lg bg-card/90 px-3 py-1 text-xs text-muted-foreground">
-          树苗数字为「已签/总数」，点击可查看分组详情
+          树苗数字为「毕业生人数」，点击可查看分组详情
         </p>
       </div>
     )
   }
 
   if (mode === 'field') {
+    const columns = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(items.length))))
+    const rows = Math.max(1, Math.ceil(items.length / columns))
+
     return (
-      <div className="flex h-full w-full flex-wrap items-end justify-center gap-8 overflow-auto p-8">
-        {items.map((item) => {
-          const size = Math.min(220, 70 + item.signed * 6)
+      <div className="relative h-full w-full overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 120%, #e2efdb 0%, transparent 62%)',
+          }}
+        />
+        <svg
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 w-full"
+          viewBox="0 0 1000 240"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 150 Q 180 80 360 145 T 720 135 T 1000 150 V240 H0Z"
+            fill="#d6e8cf"
+            opacity="0.65"
+          />
+          <path
+            d="M0 190 Q 240 120 480 185 T 1000 175 V240 H0Z"
+            fill="#c6ddbb"
+            opacity="0.7"
+          />
+        </svg>
+
+        {items.map((item, i) => {
+          const seed = hashString(item.name)
+          const col = i % columns
+          const row = Math.floor(i / columns)
+          const jitterX = ((seed % 1000) / 1000 - 0.5) * 8
+          const jitterY = (((seed >>> 10) % 1000) / 1000 - 0.5) * 6
+          const x = ((col + 0.5) / columns) * 100 + jitterX
+          const y = ((row + 0.5) / rows) * 76 + 12 + jitterY
+          const counts = splitTreeCounts(item.total)
+
           return (
             <button
               key={item.name}
               type="button"
               onClick={() => onSelect(item.name)}
-              className="flex flex-col items-center gap-2"
+              title={`${item.name}：${item.total} 人，${counts.length} 棵树`}
+              className="absolute flex flex-col items-center gap-1 transition-transform duration-300 hover:z-10 hover:scale-105"
+              style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -100%)' }}
             >
-              <svg
-                viewBox="0 0 100 120"
-                style={{ width: size, height: size * 1.2 }}
-              >
-                <path d="M50 120 L50 70" stroke="#6b4f2a" strokeWidth="6" />
-                <circle cx="50" cy="48" r="38" fill="#4f8f57" opacity="0.9" />
-                <circle cx="28" cy="58" r="25" fill="#6aa563" opacity="0.85" />
-                <circle cx="72" cy="58" r="25" fill="#3d7a4b" opacity="0.85" />
-              </svg>
-              <span className="text-sm font-medium text-foreground">
-                {item.name}
+              <div className="flex items-end gap-0.5">
+                {counts.map((count, j) => (
+                  <ForestTree key={j} count={count} seed={seed + j} />
+                ))}
+              </div>
+              <span className="whitespace-nowrap rounded-full bg-card/90 px-2 py-0.5 text-xs font-medium text-foreground shadow-sm ring-1 ring-border/60">
+                {item.name} · {item.total}人
               </span>
-              <span className="text-xs text-muted-foreground">
-                {item.signed} / {item.total} 人
-              </span>
+              {counts.length > 1 && (
+                <span className="text-[10px] text-muted-foreground">
+                  拆为 {counts.length} 棵树
+                </span>
+              )}
             </button>
           )
         })}
+
+        <p className="absolute bottom-3 left-3 z-10 rounded-lg bg-card/90 px-3 py-1 text-xs text-muted-foreground">
+          树木越大代表人数越多；人数较多时拆为多棵树，点击可查看分组详情
+        </p>
       </div>
     )
   }
@@ -195,7 +281,7 @@ export function RegionMap({
             </svg>
             <span className="text-sm font-medium text-foreground">{item.name}</span>
             <span className="text-xs text-muted-foreground">
-              {item.signed} / {item.total} 人
+              {item.total} 人
             </span>
           </button>
         ))}

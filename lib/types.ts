@@ -31,6 +31,16 @@ export type RegionStat = {
   signed: number
 }
 
+export function normalizeFieldCategory(value: string | null): string | null {
+  if (!value) return null
+  return (
+    value
+      .split(/[；;]/)[0]
+      .replace(/^专业领域[:：]/, '')
+      .trim() || null
+  )
+}
+
 export type PlacedLeaf = DisplayLeaf & {
   targetX: number
   targetY: number

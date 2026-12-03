@@ -2,6 +2,8 @@
 
 import { db } from '@/lib/db'
 import { signatures, students } from '@/lib/db/schema'
+import { normalizeFieldCategory } from '@/lib/types'
+import type { RegionStat } from '@/lib/types'
 import { asc, desc, eq, gt, ilike, or, sql } from 'drizzle-orm'
 
 export type SearchResult = {
@@ -148,15 +150,20 @@ export async function getLeavesByRegion(region: string, type: 'province' | 'coun
       : type === 'country'
         ? students.country
         : students.fieldCategory
+  const condition =
+    type === 'field'
+      ? sql`split_part(replace(${students.fieldCategory}, ';', '；'), '；', 1) = ${region}`
+      : eq(column, region)
+
   return db
     .select(leafColumns)
     .from(signatures)
     .leftJoin(students, eq(signatures.studentId, students.id))
-    .where(eq(column, region))
+    .where(condition)
     .orderBy(asc(signatures.id))
 }
 
-export async function getRegionalStats() {
+export async function getRegionalStats(): Promise<RegionStat[]> {
   const rows = await db
     .select({
       province: students.province,
@@ -167,7 +174,23 @@ export async function getRegionalStats() {
     })
     .from(students)
     .groupBy(students.province, students.country, students.fieldCategory)
-  return rows
+
+  const merged = new Map<string, RegionStat>()
+  for (const row of rows) {
+    const fieldCategory = normalizeFieldCategory(row.fieldCategory)
+    const key = `${row.province ?? ''}|${row.country ?? ''}|${fieldCategory ?? ''}`
+    const stat = merged.get(key) ?? {
+      province: row.province,
+      country: row.country,
+      fieldCategory,
+      total: 0,
+      signed: 0,
+    }
+    stat.total += row.total
+    stat.signed += row.signed
+    merged.set(key, stat)
+  }
+  return [...merged.values()]
 }
 
 export async function getStats() {

@@ -5,6 +5,7 @@ import {
   getRegionalStats,
   getStats,
 } from '@/app/actions/signing'
+import { normalizeFieldCategory } from '@/lib/types'
 import { NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic'
@@ -37,15 +38,21 @@ export async function GET(request: Request) {
         ? allLeaves.filter((leaf) => leaf.id > since)
         : allLeaves
       const key = type === 'field' ? 'fieldCategory' : type
-      const row = regions.find(
-        (r) => (r[key as keyof typeof r] as string | null) === name,
-      )
+      const matched = regions.filter((r) => {
+        const value =
+          type === 'field'
+            ? normalizeFieldCategory(r.fieldCategory)
+            : (r[key as keyof typeof r] as string | null)
+        return value === name
+      })
+      const total = matched.reduce((sum, r) => sum + r.total, 0)
+      const signed = matched.reduce((sum, r) => sum + r.signed, 0)
       return NextResponse.json({
         config,
         group: {
           leaves,
-          total: row?.total ?? leaves.length,
-          signed: row?.signed ?? leaves.length,
+          total: total || leaves.length,
+          signed: signed || leaves.length,
         },
       })
     } catch (err) {

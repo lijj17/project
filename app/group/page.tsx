@@ -21,15 +21,19 @@ export default async function Page({
     getTreeConfig(),
   ])
   const key = type === 'province' ? 'province' : type === 'country' ? 'country' : 'fieldCategory'
-  const row = regions.find((r) => (r[key as keyof typeof r] as string | null) === name)
+  const matched = regions.filter(
+    (r) => (r[key as keyof typeof r] as string | null) === name,
+  )
+  const total = matched.reduce((sum, r) => sum + r.total, 0)
+  const signed = matched.reduce((sum, r) => sum + r.signed, 0)
 
   return (
     <GroupScreen
       name={name || '未指定分组'}
       type={type}
       leaves={leaves}
-      total={row?.total ?? leaves.length}
-      signed={row?.signed ?? leaves.length}
+      total={total || leaves.length}
+      signed={signed || leaves.length}
       leafEpoch={config.leafEpoch}
     />
   )
