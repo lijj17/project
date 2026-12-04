@@ -33,8 +33,11 @@ export async function POST(request: NextRequest) {
     }
 
     const ext = file.name.split('.').pop() || 'png'
-    const blob = await put(`tree-background-${Date.now()}.${ext}`, file, {
+    // Workers 中直接把 formData 的 File 传给 SDK 可能挂起，先读成 ArrayBuffer。
+    const bytes = await file.arrayBuffer()
+    const blob = await put(`tree-background-${Date.now()}.${ext}`, bytes, {
       access: 'public',
+      contentType: file.type,
       token,
     })
 
