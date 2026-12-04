@@ -29,21 +29,25 @@ export function Leaf({
         : 'w-16'
       : 'w-28'
 
-  // 参考图中靠近树心的叶片更大，边缘更小，形成层次感
-  const centerDist = Math.hypot(leaf.targetX - 50, leaf.targetY - 40)
-  const leafScale =
-    display === 'leaf' && size === 'large'
-      ? Math.max(0.82, 1.24 - centerDist / 110)
-      : 1
+  // 参考图透视：越靠下（越近观察者）越大，越靠上（越远）越小；
+  // 同时靠近树心偏下的位置最大，边缘最小。
+  const yNorm = Math.max(0, Math.min(1, (leaf.targetY - 11) / 62)) // 0=顶部, 1=底部
+  const centerDist = Math.hypot(leaf.targetX - 50, (leaf.targetY - 48) * 0.8)
+  const centerBoost = Math.max(0, 1 - centerDist / 50)
+  const perspective = 0.5 + 0.85 * yNorm + 0.32 * centerBoost
+  const leafScale = display === 'leaf' ? perspective : 1
+  // 近处（下方）叶片盖住远处（上方）叶片，模拟前后层次
+  const depthZ = display === 'leaf' ? 10 + Math.round(yNorm * 20) : 10
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`group absolute z-10 origin-top ${widthClass}`}
+      className={`group absolute origin-top ${widthClass}`}
       style={{
         left: `${leaf.targetX}%`,
         top: `${leaf.targetY}%`,
+        zIndex: depthZ,
         transform: `translate(-50%, 0) rotate(${leaf.rotation}deg) scale(${leafScale})`,
       }}
       aria-label={`查看 ${leaf.name} 的信息`}

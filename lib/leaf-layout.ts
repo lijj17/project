@@ -1,6 +1,6 @@
 import type { PlacedLeaf } from './types'
 
-const CANOPY = { cx: 50, cy: 40, rx: 39, ry: 34 }
+const CANOPY = { cx: 50, cy: 43, rx: 39, ry: 32 }
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 const LEAF_HUES = [110, 125, 95, 140, 80, 102, 132]
 
