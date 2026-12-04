@@ -1,0 +1,24 @@
+name: Upload diag
+on:
+  workflow_dispatch:
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Upload endpoint diagnostics
+        run: |
+          HOST=project.1823361219.workers.dev
+          printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==' | base64 -d > /tmp/t.png
+          ls -l /tmp/t.png
+          echo "=== POST EMPTY ==="
+          curl -sS --max-time 30 -o /tmp/e.json -w 'EMPTY_HTTP %{http_code} time=%{time_total}\n' -F 'passcode=admin888' "https://$HOST/api/admin/upload-background" || echo EMPTY_FAILED
+          cat /tmp/e.json 2>/dev/null; echo
+          echo "=== POST FILE VERBOSE ==="
+          curl -sv --max-time 120 -o /tmp/u.json -w '\nFILE_HTTP %{http_code} time=%{time_total}\n' \
+            -F 'file=@/tmp/t.png;type=image/png' -F 'passcode=admin888' \
+            "https://$HOST/api/admin/upload-background" 2>&1 | grep -E "Trying|Connected|HTTP/|upload|Upload|FILE_HTTP|timed out|Operation|closed|error|Failed|Expect" | head -60
+          echo "=== FILE BODY ==="
+          cat /tmp/u.json 2>/dev/null | head -c 500 || true
+          echo
+          echo "=== DONE ==="
