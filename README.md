@@ -29,7 +29,7 @@
 
 ```bash
 cp .env.example .env.local
-# 填写 DATABASE_URL / ADMIN_PASSCODE；地图需要时填写 NEXT_PUBLIC_TMAP_KEY
+# 填写 DATABASE_URL / ADMIN_PASSCODE；如需上传背景图，填写 BLOB_READ_WRITE_TOKEN；地图需要时填写 NEXT_PUBLIC_TMAP_KEY
 npm install
 npm run dev
 ```
@@ -79,7 +79,7 @@ npm run preview             # 在本地 Workers 运行时预览
 1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Workers Builds** → 连接 GitHub，授权并选择 `lijj17/project` 的 `main` 分支。
 2. 构建命令填写 `npx opennextjs-cloudflare build`；Workers Builds 会自动部署生成的 `.open-next/worker.js`。
 3. 在 Worker 的 **Settings → Variables and Secrets** 中配置：
-   - Secret：`DATABASE_URL`、`ADMIN_PASSCODE`；如使用后台背景图上传还需 `BLOB_READ_WRITE_TOKEN`。
+   - Secret：`DATABASE_URL`、`ADMIN_PASSCODE`；如使用后台背景图上传还需 `BLOB_READ_WRITE_TOKEN`（Vercel Blob store 的 read-write token，代码会从 Workers bindings 读取并显式传给 SDK，不能只依赖 `process.env`。Store 必须创建为 **Public** 访问类型，Private store 不支持 `access: 'public'` 上传）。
    - 构建变量：`NEXT_PUBLIC_TMAP_KEY`（前端变量在构建时内联，必须放在构建环境而非仅运行时 Secret）。
 4. 之后每次推送到 `main` 都会自动构建部署。
 

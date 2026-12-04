@@ -22,14 +22,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '请上传图片文件' }, { status: 400 })
     }
 
+    // Workers 的 secrets 在 bindings 里，@vercel/blob 只认 process.env，
+    // 必须显式传入，否则任何上传都会失败。
+    const token = getServerEnv('BLOB_READ_WRITE_TOKEN')
+    if (!token) {
+      return NextResponse.json(
+        { error: '未配置 BLOB_READ_WRITE_TOKEN，无法上传背景图' },
+        { status: 500 },
+      )
+    }
+
     const ext = file.name.split('.').pop() || 'png'
     const blob = await put(`tree-background-${Date.now()}.${ext}`, file, {
       access: 'public',
+      token,
     })
 
     return NextResponse.json({ url: blob.url })
   } catch (error) {
     console.error('[v0] background upload error:', error)
-    return NextResponse.json({ error: '上传失败，请重试' }, { status: 500 })
+    const message = error instanceof Error ? error.message : '未知错误'
+    return NextResponse.json({ error: `上传失败：${message}` }, { status: 500 })
   }
 }
