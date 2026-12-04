@@ -20,6 +20,15 @@ node_modules
 # Local data import (contains personal information)
 data/graduates-2026.csv
 
+# Local signature simulation artifacts
+data/mock-signatures*.json
+data/simulation-snapshot.json
+data/sample-signature.png
+data/preview-*.png
+data/current-tree-background.png
+data/Transform_the_first_image_into_*.png
+data/tree-background-3d-*.jpg
+
 # Local npm install artifacts (project uses pnpm)
 package-lock.json
 
