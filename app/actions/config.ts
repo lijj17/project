@@ -5,6 +5,8 @@ import { db } from '@/lib/db'
 import { appConfig } from '@/lib/db/schema'
 import { inArray, sql } from 'drizzle-orm'
 
+export type LeafNameStyle = 'typed' | 'handwritten'
+
 export type TreeConfig = {
   treeName: string
   treeBackground: string
@@ -12,6 +14,8 @@ export type TreeConfig = {
   showRoster: boolean
   showFields: boolean
   leafEpoch: number
+  leafNameThreshold: number
+  leafNameStyle: LeafNameStyle
 }
 
 const DEFAULTS: TreeConfig = {
@@ -21,6 +25,8 @@ const DEFAULTS: TreeConfig = {
   showRoster: false,
   showFields: false,
   leafEpoch: 1,
+  leafNameThreshold: 35,
+  leafNameStyle: 'handwritten',
 }
 
 const CONFIG_KEYS = [
@@ -30,6 +36,8 @@ const CONFIG_KEYS = [
   'show_roster',
   'show_fields',
   'leaf_epoch',
+  'leaf_name_threshold',
+  'leaf_name_style',
 ]
 
 function getPasscode() {
@@ -52,6 +60,9 @@ export async function getTreeConfig(): Promise<TreeConfig> {
     if (v == null || v === '') return fallback
     return v === '1' || v.toLowerCase() === 'true'
   }
+  const threshold = Number(map.get('leaf_name_threshold') ?? '')
+  const style = map.get('leaf_name_style')
+
   return {
     treeName: map.get('tree_name') || DEFAULTS.treeName,
     treeBackground: map.get('tree_background') || DEFAULTS.treeBackground,
@@ -59,6 +70,11 @@ export async function getTreeConfig(): Promise<TreeConfig> {
     showRoster: bool('show_roster', DEFAULTS.showRoster),
     showFields: bool('show_fields', DEFAULTS.showFields),
     leafEpoch: Number(map.get('leaf_epoch') || DEFAULTS.leafEpoch) || 1,
+    leafNameThreshold:
+      Number.isFinite(threshold) && threshold > 0
+        ? Math.round(threshold)
+        : DEFAULTS.leafNameThreshold,
+    leafNameStyle: style === 'typed' ? 'typed' : 'handwritten',
   }
 }
 
@@ -101,6 +117,28 @@ export async function updateDisplayOptions(
     setConfig('show_stats', options.showStats ? '1' : '0'),
     setConfig('show_roster', options.showRoster ? '1' : '0'),
     setConfig('show_fields', options.showFields ? '1' : '0'),
+  ])
+  return { ok: true as const }
+}
+
+export type LeafNameOptions = {
+  leafNameThreshold: number
+  leafNameStyle: LeafNameStyle
+}
+
+export async function updateLeafNameOptions(
+  passcode: string,
+  options: LeafNameOptions,
+) {
+  await assertAuthed(passcode)
+  const threshold = Math.max(
+    1,
+    Math.min(1000, Math.round(options.leafNameThreshold) || DEFAULTS.leafNameThreshold),
+  )
+  const style: LeafNameStyle = options.leafNameStyle === 'typed' ? 'typed' : 'handwritten'
+  await Promise.all([
+    setConfig('leaf_name_threshold', String(threshold)),
+    setConfig('leaf_name_style', style),
   ])
   return { ok: true as const }
 }

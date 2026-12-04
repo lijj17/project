@@ -99,6 +99,7 @@ export function MainScreen({
   const [dialogLeaf, setDialogLeaf] = useState<DisplayLeaf | null>(null)
   const [dialogLevel, setDialogLevel] = useState<1 | 2>(1)
   const [leavingTo, setLeavingTo] = useState<PanoramaView | null>(null)
+  const leafDisplayMode = leaves.length > config.leafNameThreshold ? 'leaf' : 'card'
 
   function leaveForPanorama(view: PanoramaView) {
     if (leavingTo) return
@@ -270,7 +271,13 @@ export function MainScreen({
               />
             ))}
           {leaves.map((leaf) => (
-            <Leaf key={leaf.id} leaf={leaf} onClick={() => openLeaf(leaf)} />
+            <Leaf
+              key={leaf.id}
+              leaf={leaf}
+              onClick={() => openLeaf(leaf)}
+              display={leafDisplayMode}
+              nameStyle={config.leafNameStyle}
+            />
           ))}
         </div>
       </div>

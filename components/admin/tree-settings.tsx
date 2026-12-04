@@ -3,8 +3,10 @@
 import { useRef, useState } from 'react'
 import {
   updateDisplayOptions,
+  updateLeafNameOptions,
   updateTreeBackground,
   updateTreeName,
+  type LeafNameStyle,
   type TreeConfig,
 } from '@/app/actions/config'
 import { clearAllSignatures } from '@/app/actions/admin'
@@ -44,6 +46,14 @@ export function TreeSettings({
   const [showFields, setShowFields] = useState(initialConfig.showFields)
   const [displayMsg, setDisplayMsg] = useState('')
   const [savingDisplay, setSavingDisplay] = useState(false)
+  const [leafNameThreshold, setLeafNameThreshold] = useState(
+    initialConfig.leafNameThreshold,
+  )
+  const [leafNameStyle, setLeafNameStyle] = useState<LeafNameStyle>(
+    initialConfig.leafNameStyle,
+  )
+  const [leafMsg, setLeafMsg] = useState('')
+  const [savingLeaf, setSavingLeaf] = useState(false)
 
   async function handleClearAll() {
     setClearing(true)
@@ -106,6 +116,17 @@ export function TreeSettings({
     })
     setSavingDisplay(false)
     setDisplayMsg(res.ok ? '已保存，大屏将在下次轮询后生效' : '保存失败')
+  }
+
+  async function saveLeafName() {
+    setSavingLeaf(true)
+    setLeafMsg('')
+    const res = await updateLeafNameOptions(passcode, {
+      leafNameThreshold,
+      leafNameStyle,
+    })
+    setSavingLeaf(false)
+    setLeafMsg(res.ok ? '已保存，大屏将在下次轮询后生效' : '保存失败')
   }
 
   return (
@@ -181,6 +202,68 @@ export function TreeSettings({
             <p className="text-sm text-muted-foreground">{displayMsg}</p>
           )}
         </div>
+      </Card>
+
+      {/* 树叶名字展示 */}
+      <Card className="p-6">
+        <h2 className="font-heading text-lg font-bold text-foreground">
+          树叶名字展示
+        </h2>
+        <p className="mb-4 mt-1 text-sm text-muted-foreground">
+          签名人数超过阈值后，主展示页会切换为参考图样式：隐藏名牌和签名缩略图，只把名字放在树叶上。
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="leafThreshold">人数阈值（默认 35）</Label>
+            <Input
+              id="leafThreshold"
+              type="number"
+              min={1}
+              max={1000}
+              value={leafNameThreshold}
+              onChange={(e) => setLeafNameThreshold(Number(e.target.value))}
+            />
+            <p className="text-xs text-muted-foreground">
+              小于等于阈值时保持当前名牌效果；大于阈值时改为树叶名字效果。
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label>树叶上的名字</Label>
+            <div className="flex flex-col gap-2 text-sm sm:flex-row sm:gap-6">
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="leafNameStyle"
+                  checked={leafNameStyle === 'handwritten'}
+                  onChange={() => setLeafNameStyle('handwritten')}
+                />
+                手写签名
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="leafNameStyle"
+                  checked={leafNameStyle === 'typed'}
+                  onChange={() => setLeafNameStyle('typed')}
+                />
+                电脑字体
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              手写使用毕业生上传的签名图；电脑字体使用系统字体显示姓名。
+            </p>
+          </div>
+        </div>
+        <Button
+          onClick={saveLeafName}
+          disabled={savingLeaf}
+          className="mt-4 w-fit"
+        >
+          {savingLeaf ? '保存中…' : '保存树叶名字设置'}
+        </Button>
+        {leafMsg && (
+          <p className="mt-2 text-sm text-muted-foreground">{leafMsg}</p>
+        )}
       </Card>
 
       {/* 背景图 */}
