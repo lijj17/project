@@ -4,6 +4,7 @@ import type { PlacedLeaf } from '@/lib/types'
 
 export type LeafNameStyle = 'typed' | 'handwritten'
 export type LeafDisplay = 'card' | 'leaf'
+export type LeafSize = 'large' | 'small'
 
 export function Leaf({
   leaf,
@@ -11,14 +12,29 @@ export function Leaf({
   compact = false,
   display = 'card',
   nameStyle = 'handwritten',
+  size = 'small',
 }: {
   leaf: PlacedLeaf
   onClick?: () => void
   compact?: boolean
   display?: LeafDisplay
   nameStyle?: LeafNameStyle
+  size?: LeafSize
 }) {
-  const widthClass = compact ? 'w-20' : display === 'leaf' ? 'w-16' : 'w-28'
+  const widthClass = compact
+    ? 'w-20'
+    : display === 'leaf'
+      ? size === 'large'
+        ? 'w-32'
+        : 'w-16'
+      : 'w-28'
+
+  // 参考图中靠近树心的叶片更大，边缘更小，形成层次感
+  const centerDist = Math.hypot(leaf.targetX - 50, leaf.targetY - 40)
+  const leafScale =
+    display === 'leaf' && size === 'large'
+      ? Math.max(0.82, 1.24 - centerDist / 110)
+      : 1
 
   return (
     <button
@@ -28,7 +44,7 @@ export function Leaf({
       style={{
         left: `${leaf.targetX}%`,
         top: `${leaf.targetY}%`,
-        transform: `translate(-50%, 0) rotate(${leaf.rotation}deg)`,
+        transform: `translate(-50%, 0) rotate(${leaf.rotation}deg) scale(${leafScale})`,
       }}
       aria-label={`查看 ${leaf.name} 的信息`}
     >
@@ -42,57 +58,49 @@ export function Leaf({
           <span className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 animate-flash rounded-full bg-amber-200/80" />
         )}
         {display === 'leaf' ? (
-          <svg
-            viewBox="0 0 72 92"
-            className="mx-auto h-16 w-14 drop-shadow-md"
-            aria-hidden="true"
-          >
-            <path
-              d="M36 3 C58 18 68 46 36 89 C4 46 14 18 36 3 Z"
-              fill={`oklch(0.78 0.11 ${leaf.hue})`}
-              stroke={`oklch(0.45 0.11 ${leaf.hue})`}
-              strokeWidth="1.8"
+          <span className="relative mx-auto block w-full drop-shadow-lg">
+            {/* 叶片底图：1:1 提取自参考图，保留真实形状、质感与叶脉 */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/reference-leaf.png"
+              alt=""
+              className="block h-auto w-full"
             />
-            <path
-              d="M36 10 L36 80 M36 26 C28 34 22 40 18 49 M36 26 C44 34 50 40 54 49"
-              stroke={`oklch(0.48 0.10 ${leaf.hue})`}
-              strokeWidth="1"
-              fill="none"
-              opacity="0.55"
-            />
-            <path
-              d="M36 10 C46 20 52 34 50 46"
-              stroke="rgba(255,255,255,0.5)"
-              strokeWidth="2"
-              fill="none"
-            />
+            {/* 名字叠在叶片中部 */}
             {nameStyle === 'handwritten' ? (
-              <image
-                href={leaf.signatureImage}
-                x="11"
-                y="34"
-                width="50"
-                height="25"
-                preserveAspectRatio="xMidYMid meet"
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={leaf.signatureImage}
+                alt=""
+                className="absolute left-1/2 top-[47%] w-[62%] -translate-x-1/2 -translate-y-1/2 object-contain"
               />
             ) : (
-              <text
-                x="36"
-                y="48"
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize={leaf.name.length >= 4 ? 11 : leaf.name.length === 3 ? 13 : 15}
-                fontFamily="'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif"
-                fontWeight={500}
-                fill="#1f3d2b"
-                stroke="rgba(255,255,255,0.65)"
-                strokeWidth="1.5"
-                paintOrder="stroke"
+              <span
+                className="absolute left-1/2 top-[47%] w-full -translate-x-1/2 -translate-y-1/2 text-center font-heading font-semibold leading-none text-[#3a2a14]"
+                style={{
+                  fontSize:
+                    leaf.name.length >= 4
+                      ? '0.9rem'
+                      : leaf.name.length === 3
+                        ? '1.05rem'
+                        : '1.2rem',
+                  textShadow: '0 0 3px rgba(255,250,225,0.85)',
+                }}
               >
                 {leaf.name}
-              </text>
+              </span>
             )}
-          </svg>
+            {/* 底部细绳、珠子和锥形流苏（参考图样式） */}
+            <svg
+              viewBox="0 0 24 30"
+              className="absolute left-1/2 top-[92%] h-[22%] w-[18%] -translate-x-1/2"
+              aria-hidden="true"
+            >
+              <path d="M12 0 L12 8" stroke="#8a6b3d" strokeWidth="1.6" />
+              <circle cx="12" cy="10" r="2.8" fill="#a5834a" />
+              <path d="M8 14 L16 14 L13.5 29 L10.5 29 Z" fill="#c3a465" />
+            </svg>
+          </span>
         ) : (
           <>
             <svg viewBox="0 0 40 52" className="mx-auto h-10 w-8 drop-shadow">

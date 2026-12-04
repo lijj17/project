@@ -99,7 +99,9 @@ export function MainScreen({
   const [dialogLeaf, setDialogLeaf] = useState<DisplayLeaf | null>(null)
   const [dialogLevel, setDialogLevel] = useState<1 | 2>(1)
   const [leavingTo, setLeavingTo] = useState<PanoramaView | null>(null)
-  const leafDisplayMode = leaves.length > config.leafNameThreshold ? 'leaf' : 'card'
+  // 参考图风格：人数少时叶片大而层次分明，超过阈值后缩小避免严重堆叠
+  const leafSize: 'large' | 'small' =
+    leaves.length > config.leafNameThreshold ? 'small' : 'large'
 
   function leaveForPanorama(view: PanoramaView) {
     if (leavingTo) return
@@ -275,7 +277,8 @@ export function MainScreen({
               key={leaf.id}
               leaf={leaf}
               onClick={() => openLeaf(leaf)}
-              display={leafDisplayMode}
+              display="leaf"
+              size={leafSize}
               nameStyle={config.leafNameStyle}
             />
           ))}
