@@ -1,5 +1,4 @@
 import { getServerEnv } from '@/lib/cf-env'
-import { put } from '@vercel/blob'
 import { type NextRequest, NextResponse } from 'next/server'
 
 function getPasscode() {
@@ -22,8 +21,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '请上传图片文件' }, { status: 400 })
     }
 
-    // Workers 的 secrets 在 bindings 里，@vercel/blob 只认 process.env，
-    // 必须显式传入，否则任何上传都会失败。
     const token = getServerEnv('BLOB_READ_WRITE_TOKEN')
     if (!token) {
       return NextResponse.json(
@@ -32,16 +29,40 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // @vercel/blob 的 put() 在 Cloudflare Workers 运行时里会挂起（实测 120s 无响应），
+    // 而 Worker 出站到 Blob API 本身正常。这里改用原生 fetch 直连 Blob API。
+    // token 格式为 vercel_blob_rw_<storeId>_<key>，第 4 段即 storeId。
+    const storeId = token.split('_')[3] || ''
     const ext = file.name.split('.').pop() || 'png'
-    // Workers 中直接把 formData 的 File 传给 SDK 可能挂起，先读成 ArrayBuffer。
+    const pathname = `tree-background-${Date.now()}.${ext}`
     const bytes = await file.arrayBuffer()
-    const blob = await put(`tree-background-${Date.now()}.${ext}`, bytes, {
-      access: 'public',
-      contentType: file.type,
-      token,
+
+    const res = await fetch(`https://blob.vercel-storage.com/${pathname}`, {
+      method: 'PUT',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'x-api-version': '7',
+        'x-vercel-blob-access': 'public',
+        'x-vercel-blob-store-id': storeId,
+        'x-content-type': file.type,
+      },
+      body: bytes,
     })
 
-    return NextResponse.json({ url: blob.url })
+    if (!res.ok) {
+      const detail = (await res.text()).slice(0, 300)
+      return NextResponse.json(
+        { error: `上传失败：Blob API 返回 ${res.status} ${detail}` },
+        { status: 500 },
+      )
+    }
+
+    const data = (await res.json()) as { url?: string }
+    if (!data.url) {
+      return NextResponse.json({ error: '上传失败：Blob API 未返回图片地址' }, { status: 500 })
+    }
+
+    return NextResponse.json({ url: data.url })
   } catch (error) {
     console.error('[v0] background upload error:', error)
     const message = error instanceof Error ? error.message : '未知错误'
