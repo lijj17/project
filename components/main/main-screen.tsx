@@ -140,7 +140,7 @@ export function MainScreen({
       setLeaves((prev) =>
         prev.map((l) => (ids.has(l.id) ? { ...l, growing: false } : l)),
       )
-    }, 2300)
+    }, 3200)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
 
@@ -254,6 +254,21 @@ export function MainScreen({
             alt="卓越工程师成长之树"
             className="absolute inset-0 h-full w-full animate-canopy-sway object-contain"
           />
+          {leaves
+            .filter((leaf) => leaf.growing)
+            .map((leaf) => (
+              <span
+                key={`fly-${leaf.id}`}
+                aria-hidden
+                className="pointer-events-none absolute z-20 h-3 w-3 animate-flash-fly rounded-full bg-amber-200 shadow-[0_0_18px_6px_rgba(253,230,138,0.75)]"
+                style={
+                  {
+                    '--tx': `${leaf.targetX}%`,
+                    '--ty': `${leaf.targetY}%`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
           {leaves.map((leaf) => (
             <Leaf key={leaf.id} leaf={leaf} onClick={() => openLeaf(leaf)} />
           ))}

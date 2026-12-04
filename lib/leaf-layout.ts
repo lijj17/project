@@ -21,13 +21,16 @@ function radicalInverse(i: number) {
   return r
 }
 
+// 服务端与客户端的浮点数序列化精度不同，统一保留两位小数，避免 hydration 不一致
+const round2 = (n: number) => Math.round(n * 100) / 100
+
 export function canopyPoint(index: number, id: number) {
   const r = Math.sqrt(radicalInverse(index))
   const angle = index * GOLDEN_ANGLE
   return {
-    x: CANOPY.cx + Math.cos(angle) * r * CANOPY.rx + (hash01(id) - 0.5) * 2.4,
-    y: CANOPY.cy + Math.sin(angle) * r * CANOPY.ry + (hash01(id + 7) - 0.5) * 2.4,
-    rotation: (hash01(id + 3) - 0.5) * 34,
+    x: round2(CANOPY.cx + Math.cos(angle) * r * CANOPY.rx + (hash01(id) - 0.5) * 2.4),
+    y: round2(CANOPY.cy + Math.sin(angle) * r * CANOPY.ry + (hash01(id + 7) - 0.5) * 2.4),
+    rotation: round2((hash01(id + 3) - 0.5) * 34),
   }
 }
 

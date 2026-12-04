@@ -46,7 +46,11 @@ export function Leaf({
             fill="none"
           />
         </svg>
-        <span className="-mt-2 block rounded-md border border-primary/30 bg-card/95 px-1.5 py-1 shadow-sm backdrop-blur-sm transition-colors group-hover:border-primary">
+        <span
+          className={`-mt-2 block rounded-md border border-primary/30 bg-card/95 px-1.5 py-1 shadow-sm backdrop-blur-sm transition-colors group-hover:border-primary ${
+            leaf.growing ? 'animate-name-reveal' : ''
+          }`}
+        >
           <span className="block truncate font-heading text-xs font-semibold text-primary">
             {leaf.name}
           </span>

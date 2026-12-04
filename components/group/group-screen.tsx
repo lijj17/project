@@ -124,7 +124,7 @@ export function GroupScreen({
       setLeaves((prev) =>
         prev.map((leaf) => (ids.has(leaf.id) ? { ...leaf, growing: false } : leaf)),
       )
-    }, 2300)
+    }, 3200)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
 
@@ -171,6 +171,21 @@ export function GroupScreen({
               alt="分组小树"
               className="absolute inset-0 h-full w-full object-contain opacity-90"
             />
+            {leaves
+              .filter((leaf) => leaf.growing)
+              .map((leaf) => (
+                <span
+                  key={`fly-${leaf.id}`}
+                  aria-hidden
+                  className="pointer-events-none absolute z-20 h-2.5 w-2.5 animate-flash-fly rounded-full bg-amber-200 shadow-[0_0_14px_5px_rgba(253,230,138,0.75)]"
+                  style={
+                    {
+                      '--tx': `${leaf.targetX}%`,
+                      '--ty': `${leaf.targetY}%`,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
             {leaves.map((leaf) => (
               <Leaf
                 key={leaf.id}
